@@ -37,7 +37,7 @@ Built to be portable. Re-install your entire production environment on any Mac i
 ## 🛠️ Technology Stack
 
 *   **Core**: Python 3.9+ / Flask
-*   **Intelligence**: [Ollama](https://ollama.ai/) (Local LLMs: Gemma2, Llama3)
+*   **Intelligence**: [Ollama](https://ollama.ai/) (**Local Requirements**: Must be installed and running on your Mac)
 *   **Voice**: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Local TTS) / ElevenLabs API
 *   **Database**: SQLite (Portable & Searchable)
 *   **UI**: Modern Vanilla CSS + HTML5 (Zero Dependencies)
@@ -46,6 +46,9 @@ Built to be portable. Re-install your entire production environment on any Mac i
 ---
 
 ## 🚀 Quick Start
+
+### 0. Prerequisites
+**Local Ollama**: You must have [Ollama](https://ollama.ai/) installed and running locally. The system uses local models (Gemma2, Llama3) to ensure 100% data privacy.
 
 ### 1. Installation
 Run the **Stellar Installer** to set up your environment, virtual dependencies, and health checks:
