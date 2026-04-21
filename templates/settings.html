@@ -105,9 +105,51 @@
 
         <button type="submit" class="btn btn-primary" style="width: 100%; padding: 1rem; border-radius: 0.75rem;">Save All System Configurations</button>
     </form>
+
+    <div class="card" style="margin-top: 3rem; background: #070a13; border-color: rgba(255,255,255,0.05);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <h3 style="color: var(--accent-blue); margin: 0;">🔧 Studio Maintenance Bay</h3>
+            <div style="display: flex; gap: 1rem;">
+                <button onclick="runHealthCheck()" class="btn btn-secondary" style="font-size: 0.75rem;">🧪 Run Health Check</button>
+                <button onclick="runAutoRepair()" class="btn btn-secondary" style="font-size: 0.75rem; border-color: var(--accent-purple); color: var(--accent-purple);">🔧 Auto-Repair</button>
+            </div>
+        </div>
+        
+        <div id="integrity-console" style="background: #000; border-radius: 0.5rem; padding: 1.5rem; font-family: 'Courier New', Courier, monospace; font-size: 0.8rem; color: #4ade80; height: 300px; overflow-y: auto; border: 1px solid rgba(255,255,255,0.1); line-height: 1.5;">
+            <div style="color: #64748b;">[SYSTEM ADVISORY] Maintenance Bay standing by. Trigger a drill to begin...</div>
+        </div>
+    </div>
 </div>
 
 <script>
+    const consoleEl = document.getElementById('integrity-console');
+
+    function logToConsole(message, type = 'info') {
+        const line = document.createElement('div');
+        if (type === 'error') line.style.color = '#f87171';
+        if (type === 'success') line.style.color = '#34d399';
+        if (type === 'cmd') line.style.color = '#cbd5e1';
+        line.textContent = `> ${message}`;
+        consoleEl.appendChild(line);
+        consoleEl.scrollTop = consoleEl.scrollHeight;
+    }
+
+    async function runHealthCheck() {
+        logToConsole("Igniting System Integrity Drill...", 'cmd');
+        const resp = await fetch('/api/system/integrity/check', {method: 'POST'});
+        const data = await resp.json();
+        
+        logToConsole(`Report Received: ${data.status}`, data.status === 'HEALTHY' ? 'success' : 'error');
+        logToConsole(data.report);
+    }
+
+    async function runAutoRepair() {
+        if (!confirm("Initiate Auto-Repair sequence? This will synchronize the database schema.")) return;
+        logToConsole("Engaging Self-Healing Nanites...", 'cmd');
+        const resp = await fetch('/api/system/integrity/repair', {method: 'POST'});
+        const data = await resp.json();
+        logToConsole(data.message, data.status === 'SUCCESS' ? 'success' : 'error');
+    }
     async function importNewTrack() {
         const resp = await fetch('/api/settings/browse-file');
         const data = await resp.json();
