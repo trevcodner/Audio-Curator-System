@@ -1,0 +1,31 @@
+# Python 
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+dist/
+build/
+*.egg-info/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Studio Assets (Exclude physical audio to keep repo lean)
+assets/audio/
+assets/transcripts/
+system_output.log
+*.mp3
+*.wav
+
+# Database (Include migrations/schema, but exclude binary data)
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+
+# Project Config
+# We keep config.py but ignore the actual live config database if it was a file
+# Currently we use settings table in sqlite, which is ignored above.

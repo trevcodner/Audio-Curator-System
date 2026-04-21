@@ -1,0 +1,16 @@
+flask
+Flask-APScheduler
+apscheduler
+requests
+markdown2
+pyttsx3
+elevenlabs
+ollama
+youtube-transcript-api
+mutagen
+kokoro
+soundfile
+torch
+numpy
+pytest
+pytest-mock

@@ -1,0 +1,447 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Studio Command{% endblock %}
+
+{% block content %}
+<style>
+    .intent-card:hover { transform: translateY(-5px); border-color: var(--accent-blue) !important; box-shadow: 0 10px 30px rgba(71, 145, 255, 0.1); }
+    .heartbeat { animation: inner-pulse 2s infinite; }
+    @keyframes inner-pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+    .step-section { margin-bottom: 5rem; width: 100%; transition: 0.3s; }
+    .step-number { font-size: 0.7rem; font-weight: 900; background: var(--accent-blue); color: black; padding: 4px 10px; border-radius: 4px; display: inline-block; margin-bottom: 1rem; letter-spacing: 1px; }
+    
+    /* Efficiency Refactor: Utility Classes */
+    .trash-btn { background: none; border: none; color: rgba(255,255,255,0.2); cursor: pointer; font-size: 1rem; padding: 5px; transition: 0.3s; border-radius: 4px; }
+    .trash-btn:hover { color: #ff6464; background: rgba(255,100,100,0.1); }
+    .nuke-btn { font-size: 0.6rem; background: rgba(255,100,100,0.1); color: #ff6464; border: 1px solid rgba(255,100,100,0.2); padding: 5px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; transition: 0.3s; text-transform: uppercase; }
+    .nuke-btn:hover { background: rgba(255,100,100,0.2); transform: scale(1.05); }
+    .queue-progress { width: 100px; height: 4px; background: rgba(255,255,255,0.05); border-radius: 2px; }
+    .queue-progress-bar { height: 100%; background: var(--accent-blue); transition: 0.5s; }
+    .step-hint { font-size: 0.85rem; color: var(--text-secondary); opacity: 0.5; margin-bottom: 2rem; display: block; font-weight: 400; margin-top: 0.5rem; }
+    .action-icon-btn { background: none; border: none; color: rgba(255,255,255,0.2); cursor: pointer; font-size: 1rem; padding: 5px; transition: 0.3s; border-radius: 4px; }
+    .action-icon-btn:hover { color: var(--accent-blue); background: rgba(71, 145, 255, 0.1); }
+</style>
+
+<div style="max-width: 1200px; margin: 0 auto; padding: 2rem 1rem; position: relative;">
+    
+    <!-- 🟢 STEP 1: INTENT -->
+    <section id="step-1" class="step-section">
+        <span class="step-number">STEP 1</span>
+        <h2 onclick="revealAll()" style="font-size: 1.6rem; margin: 0 0 2rem 0; font-weight: 800; letter-spacing: -0.5px; cursor: pointer;" title="Click to reveal all steps">What can I help you with?</h2>
+        
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;">
+            <div class="card intent-card" onclick="selectIntent('briefing')" id="intent-briefing" style="cursor: pointer; text-align: center; padding: 3rem 1.5rem; transition: 0.4s; border: 1px solid rgba(255,255,255,0.05); background: rgba(255,255,255,0.01);">
+                <div style="font-size: 3rem; margin-bottom: 1.5rem;">🚥</div>
+                <h3 style="margin: 0; font-size: 1.2rem; font-weight: 700;">Briefing</h3>
+                <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 10px; line-height: 1.5;">Fact-dense knowledge summary mined from your vault.</p>
+            </div>
+            <div class="card intent-card" onclick="selectIntent('course')" id="intent-course" style="cursor: pointer; text-align: center; padding: 3rem 1.5rem; transition: 0.4s; border: 1px solid rgba(255,255,255,0.05); background: rgba(255,255,255,0.01);">
+                <div style="font-size: 3rem; margin-bottom: 1.5rem;">🎓</div>
+                <h3 style="margin: 0; font-size: 1.2rem; font-weight: 700;">Training Course</h3>
+                <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 10px; line-height: 1.5;">Structured multi-phase educational series.</p>
+            </div>
+            <div class="card intent-card" onclick="selectIntent('podcast')" id="intent-podcast" style="cursor: pointer; text-align: center; padding: 3rem 1.5rem; transition: 0.4s; border: 1px solid rgba(255,255,255,0.05); background: rgba(255,255,255,0.01);">
+                <div style="font-size: 3rem; margin-bottom: 1.5rem;">🎙️</div>
+                <h3 style="margin: 0; font-size: 1.2rem; font-weight: 700;">Podcast</h3>
+                <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 10px; line-height: 1.5;">Conversational deep-dive discussion format.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 🟢 STEP 2: CONFIGURATION -->
+    <section id="step-2" class="step-section" style="display: none; opacity: 0; transform: translateY(20px);">
+        <span class="step-number">STEP 2</span>
+        <h2 id="step-2-title" style="font-size: 1.6rem; margin: 0 0 2rem 0; font-weight: 800; letter-spacing: -0.5px;">Setup Production</h2>
+        
+        <div class="card" style="padding: 2.5rem; background: rgba(255,255,255,0.02); border-color: rgba(255,255,255,0.08);">
+            <form id="studio-form" action="/api/studio/create" method="POST">
+                <input type="hidden" name="p_type" id="p_type_field">
+                
+                <div class="grid" style="grid-template-columns: 2fr 1fr; gap: 3rem;">
+                    <div>
+                        <div style="margin-bottom: 2rem;">
+                            <label style="display: block; font-size: 0.7rem; font-weight: bold; text-transform: uppercase; color: var(--accent-blue); letter-spacing: 1px; margin-bottom: 10px;">Production Name</label>
+                            <input type="text" name="name" id="prod-name" placeholder="Title of your production..." required 
+                                   style="width: 100%; padding: 1.2rem; background: #070a13; border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 0.8rem; font-size: 1.1rem;">
+                        </div>
+                        
+                        <div id="course-only-fields" style="display: none; margin-bottom: 2rem;">
+                            <label style="display: block; font-size: 0.7rem; font-weight: bold; text-transform: uppercase; color: var(--accent-blue); letter-spacing: 1px; margin-bottom: 10px;">Syllabus / Outline</label>
+                            <textarea name="syllabus" placeholder="Phase 1: Foundations..." style="width: 100%; height: 180px; background: #070a13; border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 0.8rem; padding: 1.2rem; font-family: inherit; line-height: 1.6;"></textarea>
+                        </div>
+
+                        <div id="briefing-only-fields" style="display: none; margin-bottom: 2rem;">
+                            <label style="display: block; font-size: 0.7rem; font-weight: bold; text-transform: uppercase; color: var(--accent-blue); letter-spacing: 1px; margin-bottom: 10px;">Topic Focus</label>
+                            <input type="text" name="topic" placeholder="What should I focus on?" style="width: 100%; padding: 1.2rem; background: #070a13; border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 0.8rem; font-size: 1.1rem;">
+                        </div>
+                    </div>
+
+                    <div style="display: flex; flex-direction: column; justify-content: center;">
+                        <h3 style="margin: 0 0 1.5rem 0; font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 1px;">Options</h3>
+                        <label style="display: flex; align-items: center; gap: 12px; cursor: pointer; margin-bottom: 1.5rem;">
+                            <input type="checkbox" name="auto_mine_knowledge" checked style="width: 18px; height: 18px; accent-color: var(--accent-blue);">
+                            <span style="font-size: 0.85rem;">Auto-Mine Obsidian</span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 12px; cursor: pointer; margin-bottom: 2rem;">
+                            <input type="checkbox" name="auto_synthesize" style="width: 18px; height: 18px; accent-color: var(--accent-blue);">
+                            <span style="font-size: 0.85rem;">Skip Script Review</span>
+                        </label>
+                        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 1.2rem; border-radius: 0.8rem; font-weight: bold;">🏟️ IGNITE PRODUCTION</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- 🟢 STEP 3: ACTIVE QUEUE (Vertical Table) -->
+    <section id="step-3" class="step-section" style="display: none; opacity: 0; transition: 0.5s;">
+        <span class="step-number">STEP 3</span>
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 0.5rem;">
+            <h2 style="font-size: 1.6rem; margin: 0; font-weight: 800; letter-spacing: -0.5px;">Active Processing Queue</h2>
+            <button onclick="nukeFailed()" class="nuke-btn">☢️ Sterilize Failed</button>
+        </div>
+        <span class="step-hint">Mining knowledge base and creating executive scripts</span>
+        
+        <div class="card" style="padding: 0; overflow: hidden; border-color: rgba(255,255,255,0.05); background: rgba(255,255,255,0.01);">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead style="background: rgba(255,255,255,0.03);">
+                    <tr>
+                        <th style="padding: 1.2rem; text-align: left; font-size: 0.65rem; text-transform: uppercase; color: var(--text-secondary);">Current Task</th>
+                        <th style="padding: 1.2rem; text-align: left; font-size: 0.65rem; text-transform: uppercase; color: var(--text-secondary);">Pulse Status</th>
+                        <th style="padding: 1.2rem; text-align: left; font-size: 0.65rem; text-transform: uppercase; color: var(--text-secondary);">Progress</th>
+                        <th style="padding: 1.2rem; text-align: right; font-size: 0.65rem; text-transform: uppercase; color: var(--text-secondary);">Master Action</th>
+                    </tr>
+                </thead>
+                <tbody id="queue-body">
+                    <!-- Populated by JS Polling -->
+                    <tr><td colspan="4" style="padding: 2rem; text-align: center; color: var(--text-secondary); font-size: 0.8rem;">Queue standing by...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- 🟢 STEP 4: RECENT COMPLETIONS / ACTIONS -->
+    <section id="step-4" class="step-section" style="display: none; opacity: 0; transition: 0.5s;">
+        <span class="step-number">STEP 4</span>
+        <h2 style="font-size: 1.6rem; margin: 0 0 0.5rem 0; font-weight: 800; letter-spacing: -0.5px;">Script Review Stage</h2>
+        <span class="step-hint">Review and refine AI-generated scripts before final audio production</span>
+        <div id="pending-reviews-container" style="display: flex; flex-direction: column; gap: 1.2rem;">
+            <!-- Populated Dynamicly by JS -->
+            <p style="color: var(--text-secondary); font-size: 0.8rem;">Checking for ready scripts...</p>
+        </div>
+    </section>
+
+    <!-- 🟢 STEP 5: PRODUCTION ARCHIVE -->
+    <section id="step-5" class="step-section" style="display: none; opacity: 0; transition: 0.5s;">
+        <span class="step-number">STEP 5</span>
+        <h2 style="font-size: 1.6rem; margin: 0 0 0.5rem 0; font-weight: 800; letter-spacing: -0.5px;">Completed Work Archive</h2>
+        <span class="step-hint">Final high-fidelity audio assets ready for deployment</span>
+        
+        <div class="card" style="padding: 0; overflow: hidden; border-color: rgba(255,255,255,0.05);">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead style="background: rgba(255,255,255,0.03);">
+                    <tr>
+                        <th style="padding: 1.2rem; text-align: left; font-size: 0.65rem; text-transform: uppercase; color: var(--text-secondary);">Asset Name</th>
+                        <th style="padding: 1.2rem; text-align: left; font-size: 0.65rem; text-transform: uppercase; color: var(--text-secondary);">Topic</th>
+                        <th style="padding: 1.2rem; text-align: right; font-size: 0.65rem; text-transform: uppercase; color: var(--text-secondary);">Control Master</th>
+                    </tr>
+                </thead>
+                <tbody id="library-body">
+                    {% for item in recent_content %}
+                    <tr id="library-row-{{ item.id }}" style="border-bottom: 1px solid rgba(255,255,255,0.03);">
+                        <td style="padding: 1.2rem;">
+                            <div style="font-weight: bold; color: var(--text-primary);">{{ item.title }}</div>
+                            <div style="font-size: 0.65rem; color: var(--text-secondary); margin-top: 3px;">Generated {{ item.created_at[:16] }}</div>
+                        </td>
+                        <td style="padding: 1.2rem;">
+                            <span style="font-size: 0.6rem; font-weight: 900; background: rgba(255,255,255,0.05); padding: 3px 8px; border-radius: 4px; text-transform: uppercase; color: var(--accent-blue);">{{ item.type }}</span>
+                        </td>
+                        <td style="padding: 1.2rem; text-align: right;">
+                            <div style="display: flex; gap: 1rem; justify-content: flex-end; align-items: center;">
+                                <button onclick="playAudio('{{ item.id }}', '{{ item.mp3_filename }}')" class="btn btn-secondary" style="font-size: 0.75rem; padding: 0.5rem 1rem;" id="play-btn-{{ item.id }}">▶️ PLAY</button>
+                                
+                                {% set p_type = 'briefing' if item.briefing_id else ('course' if item.course_id else 'track') %}
+                                {% set p_id = item.briefing_id or (item.course_id or item.track_id) %}
+                                
+                                <button onclick="revealInFinder('{{ p_type }}', '{{ p_id }}')" title="Reveal on Mac" style="background: none; border: none; cursor: pointer; font-size: 1.1rem; opacity: 0.6;">📂</button>
+                                <a href="/api/assets/export/{{ p_type }}/{{ p_id }}" title="Export Audio" style="background: none; border: none; cursor: pointer; font-size: 1.1rem; opacity: 0.6; text-decoration: none;">📤</a>
+                                <button onclick="confirmDelete('{{ item.id }}', '{{ item.title }}')" title="Delete" style="background: none; border: none; cursor: pointer; font-size: 1.1rem; opacity: 0.6; color: var(--error);">🗑️</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</div>
+
+<!-- Assistant Slide-out (Persistent Brain) -->
+<div id="chat-sidebar" style="width: 380px; height: 90vh; background: #0c111d; border: 1px solid rgba(255,255,255,0.1); position: fixed; right: -380px; top: 1.5rem; border-radius: 1.2rem 0 0 1.2rem; transition: 0.4s; display: flex; flex-direction: column; z-index: 2001; box-shadow: -20px 0 50px rgba(0,0,0,0.5);">
+    <div style="padding: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="margin: 0; font-size: 0.9rem; font-weight: 800;">Assistant Sidebar</h3>
+        <button onclick="toggleChat()" style="background: none; border: none; color: white; cursor: pointer; font-size: 1.5rem; opacity: 0.5;">&times;</button>
+    </div>
+    <div id="chat-messages" style="flex: 1; overflow-y: auto; padding: 1.5rem; font-size: 0.85rem; line-height: 1.6; display: flex; flex-direction: column; gap: 1rem;"></div>
+    <div style="padding: 1rem; border-top: 1px solid rgba(255,255,255,0.05);">
+        <input type="text" id="chat-input" onkeydown="if(event.key==='Enter') sendChatMessage()" placeholder="Ask anything..." style="width: 100%; padding: 0.8rem; background: #070a13; border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 0.6rem;">
+    </div>
+</div>
+
+<button id="chat-handle" onclick="toggleChat()" style="position: fixed; right: 0; top: 50%; transform: translateY(-50%); background: var(--accent-blue); border: none; padding: 1.5rem 0.6rem; border-radius: 1rem 0 0 1rem; cursor: pointer; z-index: 2002; writing-mode: vertical-rl; font-size: 0.7rem; font-weight: 900; letter-spacing: 2px;">ASSISTANT</button>
+
+<!-- SCRIPT REVIEW MODAL -->
+<div id="inlineReviewModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 3000; align-items: center; justify-content: center; backdrop-filter: blur(20px);">
+    <div class="card" style="width: 950px; max-width: 95%; max-height: 90vh; display: flex; flex-direction: column; background: #0c111d; border: 1px solid rgba(255,255,255,0.1);">
+        <div style="padding: 2rem; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between;">
+            <div>
+                <h3 id="review-title" style="margin: 0; color: var(--accent-blue);">Master Review</h3>
+                <p id="review-subtitle" style="margin: 5px 0 0 0; font-size: 0.75rem; color: var(--text-secondary);"></p>
+            </div>
+            <button onclick="closeInlineReview()" style="background: none; border: none; color: white; cursor: pointer; font-size: 2rem; opacity: 0.2;">&times;</button>
+        </div>
+        <input type="hidden" id="review-content-id">
+        <textarea id="review-script-editor" style="flex: 1; background: #070a13; border: none; color: #cbd5e1; padding: 2rem; font-family: monospace; font-size: 1rem; line-height: 1.8; resize: none;"></textarea>
+        
+        <div style="padding: 2rem; background: rgba(255,255,255,0.02); border-top: 1px solid rgba(255,255,255,0.05);">
+            <div style="display: flex; gap: 2rem; align-items: center;">
+                <div style="flex: 1;">
+                    <label style="font-size: 0.6rem; font-weight: bold; text-transform: uppercase;">Host (Voice 1)</label>
+                    <select id="voice-host-select" style="width: 100%; background: #1e293b; border: 1px solid #334155; color: white; padding: 0.6rem; border-radius: 6px; margin-top: 5px;">
+                        <option value="af_heart">Kokoro: Heart</option>
+                        <option value="am_adam">Kokoro: Adam</option>
+                    </select>
+                </div>
+                <div style="flex: 1;">
+                    <label style="font-size: 0.6rem; font-weight: bold; text-transform: uppercase;">Expert (Voice 2)</label>
+                    <select id="voice-expert-select" style="width: 100%; background: #1e293b; border: 1px solid #334155; color: white; padding: 0.6rem; border-radius: 6px; margin-top: 5px;">
+                        <option value="am_adam">Kokoro: Adam</option>
+                        <option value="af_heart">Kokoro: Heart</option>
+                    </select>
+                </div>
+                <button onclick="submitInlineReview()" id="approve-btn" class="btn btn-primary" style="padding: 1.2rem 3rem; font-weight: bold;">IGNITE AUDIO</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<audio id="global-player" style="display: none;"></audio>
+<audio id="preview-player" style="display: none;"></audio>
+
+<script>
+    function selectIntent(type) {
+        const step2 = document.getElementById('step-2');
+        const step3 = document.getElementById('step-3');
+        const step4 = document.getElementById('step-4');
+        const step5 = document.getElementById('step-5');
+        
+        [step2, step3, step4, step5].forEach(s => {
+            if(s) {
+                s.style.display = 'block';
+                setTimeout(() => { s.style.opacity = '1'; s.style.transform = 'translateY(0)'; }, 50);
+            }
+        });
+
+        // Store selection so it survives reload
+        sessionStorage.setItem('active_studio_intent', type);
+        
+        document.querySelectorAll('.intent-card').forEach(c => {
+            c.style.borderColor = 'rgba(255,255,255,0.05)';
+            c.style.background = 'rgba(255,255,255,0.01)';
+        });
+        const card = document.getElementById(`intent-${type}`);
+        if(card) {
+            card.style.borderColor = 'var(--accent-blue)';
+            card.style.background = 'rgba(71, 145, 255, 0.05)';
+        }
+        
+        const pTypeField = document.getElementById('p_type_field');
+        if(pTypeField) pTypeField.value = type;
+        
+        const step2Title = document.getElementById('step-2-title');
+        if(step2Title) step2Title.innerText = `Step 2: Configure ${type.charAt(0).toUpperCase() + type.slice(1)}`;
+        
+        const courseFields = document.getElementById('course-only-fields');
+        const briefingFields = document.getElementById('briefing-only-fields');
+        if(courseFields) courseFields.style.display = type === 'course' ? 'block' : 'none';
+        if(briefingFields) briefingFields.style.display = type === 'briefing' ? 'block' : 'none';
+        
+        // Only scroll if it's a fresh click, not an auto-restore
+        if(typeof event !== 'undefined' && event && event.type === 'click') {
+            window.scrollTo({ top: step2.offsetTop - 50, behavior: 'smooth' });
+        }
+    }
+
+    function revealAll() {
+        [document.getElementById('step-2'), document.getElementById('step-3'), document.getElementById('step-4'), document.getElementById('step-5')].forEach(s => {
+            if(s) {
+                s.style.display = 'block';
+                setTimeout(() => { s.style.opacity = '1'; s.style.transform = 'translateY(0)'; }, 50);
+            }
+        });
+    }
+
+    // Auto-restore intent on page load
+    window.addEventListener('DOMContentLoaded', () => {
+        const savedIntent = sessionStorage.getItem('active_studio_intent');
+        if (savedIntent) {
+            selectIntent(savedIntent);
+        }
+    });
+
+    async function updateQueue() {
+        try {
+            const resp = await fetch('/api/productions/status');
+            const data = await resp.json();
+            const body = document.getElementById('queue-body');
+            
+            const active = [];
+            data.tracks.forEach(t => active.push({type:'track', ...t}));
+            data.courses.forEach(c => active.push({type:'course', ...c}));
+            data.briefings.forEach(b => active.push({type:'briefing', ...b}));
+            
+            const filtering = active.filter(p => p.percent_complete < 100);
+            
+            if (filtering.length > 0) {
+                body.innerHTML = filtering.map(p => `
+                    <tr>
+                        <td style="padding: 1.2rem; font-weight: bold;">
+                            ${p.name || (p.type.toUpperCase() + ' #' + p.id)}
+                            <span style="font-size: 0.6rem; color: var(--text-secondary); margin-left:8px; font-weight: 400;">(${p.type})</span>
+                        </td>
+                        <td style="padding: 1.2rem; font-size: 0.75rem; color: ${p.status_message.includes('Error') || p.status_message.includes('Failed') ? '#ff6464' : 'var(--text-secondary)'};">${p.status_message}</td>
+                        <td style="padding: 1.2rem;">
+                            <div class="queue-progress">
+                                <div class="queue-progress-bar" style="width:${p.percent_complete}%;"></div>
+                            </div>
+                            <span style="font-size:0.6rem;">${p.percent_complete}%</span>
+                        </td>
+                        <td style="padding: 1.2rem; text-align: right; display: flex; gap: 8px; justify-content: flex-end; align-items: center;">
+                            ${p.status_message.includes('Ready') ? `<button class="btn btn-primary" style="font-size:0.6rem; padding:0.3rem 0.6rem;" onclick="openInlineReview('${p.type}','${p.id}','${p.name}')">Review Script</button>` : '<span style="font-size:0.65rem; color:var(--text-secondary);">Ignited...</span>'}
+                            <button onclick="requeueProduction('${p.type}', ${p.id})" class="action-icon-btn" title="Re-Ignite">🔄</button>
+                            <button onclick="surgicalDelete('${p.type}', ${p.id})" class="trash-btn">🗑️</button>
+                        </td>
+                    </tr>
+                `).join('');
+            } else {
+                body.innerHTML = '<tr><td colspan="4" style="padding: 2rem; text-align: center; color: var(--text-secondary); font-size: 0.8rem;">Queue standing by...</td></tr>';
+            }
+        } catch(e) {}
+    }
+    async function updatePendingReviews() {
+        try {
+            const resp = await fetch('/api/productions/pending');
+            const data = await resp.json();
+            const container = document.getElementById('pending-reviews-container');
+            const step4 = document.getElementById('step-4');
+
+            if (data.length > 0) {
+                // Auto-Reveal Section 4 if we have content
+                if(step4.style.display === 'none' || step4.style.opacity === '0') {
+                    step4.style.display = 'block';
+                    setTimeout(() => { 
+                        step4.style.opacity = '1'; 
+                        step4.style.transform = 'translateY(0)'; 
+                    }, 50);
+                }
+
+                container.innerHTML = data.map(item => `
+                    <div class="card" style="display: flex; justify-content: space-between; align-items: center; border-left: 4px solid var(--warning); animation: slideIn 0.3s ease-out;">
+                        <div>
+                            <h3 style="margin: 0; font-size: 1rem; font-weight: bold;">${item.title}</h3>
+                            <p style="margin: 5px 0 0 0; font-size: 0.7rem; color: var(--text-secondary);">Script generation complete. Waiting for your final logic review.</p>
+                        </div>
+                        <button onclick="openInlineReview('${item.type}', '${item.track_id || item.course_id || item.briefing_id}', '${item.title}')" class="btn btn-primary" style="padding: 0.6rem 1.5rem; background: var(--warning); color: black;">📜 Open Review Deck</button>
+                    </div>
+                `).join('');
+            } else {
+                container.innerHTML = '<p style="color: var(--text-secondary); font-size: 0.8rem;">No scripts currently waiting for review.</p>';
+            }
+        } catch (e) { console.error("Review poll failed"); }
+    }
+
+    setInterval(updateQueue, 4000);
+    setInterval(updatePendingReviews, 4000);
+    updateQueue();
+    updatePendingReviews();
+
+    // Side Assistant
+    let chatOpen = false;
+    function toggleChat() {
+        chatOpen = !chatOpen;
+        document.getElementById('chat-sidebar').style.right = chatOpen ? '0' : '-380px';
+    }
+    async function sendChatMessage() {
+        const input = document.getElementById('chat-input');
+        const box = document.getElementById('chat-messages');
+        const q = input.value; if(!q) return;
+        box.innerHTML += `<div style="padding: 0.8rem; background: #1e293b; border-radius: 0.5rem; align-self: flex-end;">${q}</div>`;
+        input.value = '';
+        const resp = await fetch('/api/chat', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({query: q}) });
+        const data = await resp.json();
+        box.innerHTML += `<div style="padding: 0.8rem; background: rgba(71, 145, 255, 0.05); border-radius: 0.5rem;">${data.response}</div>`;
+        box.scrollTop = box.scrollHeight;
+    }
+
+    // Modal Review
+    async function openInlineReview(type, id, name) {
+        document.getElementById('review-subtitle').innerText = `Project: ${name}`;
+        const resp = await fetch(`/api/productions/details/${type}/${id}`);
+        if(resp.ok) {
+            const data = await resp.json();
+            document.getElementById('review-content-id').value = data.id;
+            document.getElementById('review-script-editor').value = data.original_script;
+            document.getElementById('inlineReviewModal').style.display = 'flex';
+        }
+    }
+    function closeInlineReview() { document.getElementById('inlineReviewModal').style.display = 'none'; }
+    async function submitInlineReview() {
+        const btn = document.getElementById('approve-btn'); btn.innerText = "Synthesizing..."; btn.disabled = true;
+        const script = document.getElementById('review-script-editor').value;
+        const content_id = document.getElementById('review-content-id').value;
+        const resp = await fetch('/api/productions/approve_and_synthesize', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ content_id, script }) });
+        if(resp.ok) location.reload();
+    }
+
+    // File Utils
+    async function revealInFinder(type, id) { await fetch(`/api/assets/reveal/${type}/${id}`); }
+    function playAudio(id, filename) {
+        const player = document.getElementById('global-player');
+        if (player.src.includes(filename) && !player.paused) { player.pause(); } 
+        else { player.src = `/audio/${filename}`; player.play(); }
+    }
+    async function requeueProduction(type, id) {
+        const resp = await fetch(`/api/production/requeue/${type}/${id}`, { method: 'POST' });
+        if(resp.ok) {
+            alert("🔥 Engine Restarted: Job is back in queue.");
+            updateQueue();
+        }
+    }
+    async function surgicalDelete(type, id) {
+        if(confirm(`Surgically remove this ${type} production?`)) {
+            const resp = await fetch(`/api/production/delete/${type}/${id}`, { method: 'POST' });
+            if(resp.ok) location.reload();
+        }
+    }
+    async function nukeFailed() {
+        if(confirm("☢️ PERMANENTLY clear all failed/stalled jobs from the queue?")) {
+            const resp = await fetch('/api/production/nuke-failed', { method: 'POST' });
+            if(resp.ok) {
+                const data = await resp.json();
+                alert(data.message || "Queue Sterilized Successfully!");
+                location.reload();
+            } else {
+                const data = await resp.json();
+                alert("Deep Clean Failed: " + (data.error || "Unknown Error"));
+            }
+        }
+    }
+    async function confirmDelete(id, title) {
+        if (confirm(`Delete "${title}"?`)) {
+            const resp = await fetch(`/api/content/delete/${id}`, { method: 'POST' });
+            if (resp.ok) document.getElementById(`library-row-${id}`).remove();
+        }
+    }
+</script>
+{% endblock %}

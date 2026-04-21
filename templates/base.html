@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Audio Curator Studio{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container animate-fade-in">
+        <header>
+            <a href="/" style="text-decoration: none;"><h1>Studio Command</h1></a>
+            <nav class="nav-links">
+                <a href="/settings" title="Settings">⚙️</a>
+            </nav>
+        </header>
+        
+        <main>
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <!-- Persistent Status Bar -->
+    <footer id="status-bar">
+        <div style="flex: 1; display: flex; gap: 1.5rem;" id="status-indicators">
+            <!-- Polled Content -->
+            <div class="status-item"><span class="status-label">Initializing...</span></div>
+        </div>
+        <div style="font-size: 0.6rem; color: #475569;">v1.2 Studio Pro</div>
+    </footer>
+
+    <script>
+        async function updateSystemStatus() {
+            try {
+                const resp = await fetch('/api/system/status');
+                const data = await resp.json();
+                const container = document.getElementById('status-indicators');
+                container.innerHTML = '';
+                
+                data.forEach(stat => {
+                    const item = document.createElement('div');
+                    item.className = 'status-item';
+                    item.innerHTML = `
+                        <div class="traffic-light ${stat.ready ? 'light-ready' : 'light-error'}"></div>
+                        <span class="status-label">${stat.label}</span>
+                        <span class="status-value">${stat.value}</span>
+                    `;
+                    container.appendChild(item);
+                });
+            } catch (e) { console.error("Status polling failed"); }
+        }
+        
+        setInterval(updateSystemStatus, 5000);
+        updateSystemStatus();
+    </script>
+</body>
+</html>

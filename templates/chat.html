@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}AI Chat - Audio Curator{% endblock %}
+
+{% block content %}
+<div style="max-width: 900px; margin: 0 auto; height: 80vh; display: flex; flex-direction: column;">
+    <h2>AI Knowledge Assistant</h2>
+    
+    <div class="card" id="chat-window" style="flex: 1; overflow-y: auto; margin-bottom: 2rem; padding: 2rem; background: rgba(15, 23, 42, 0.5);">
+        <div style="margin-bottom: 1.5rem; color: var(--text-secondary);">
+            <strong>System:</strong> Welcome! Ask me anything about your podcasts, courses, or Obsidian notes.
+        </div>
+        <!-- Messages will appear here -->
+    </div>
+
+    <div style="display: flex; gap: 1rem;">
+        <input type="text" id="chat-input" placeholder="What did Sean Tucker say about composition?" style="flex: 1; padding: 1rem; background: #1e293b; border: 1px solid #334155; color: white; border-radius: 0.5rem; font-size: 1.1rem;">
+        <button class="btn btn-primary" onclick="sendMessage()" style="padding: 0 2rem;">Send</button>
+    </div>
+</div>
+
+<script>
+    async function sendMessage() {
+        const input = document.getElementById('chat-input');
+        const window = document.getElementById('chat-window');
+        const query = input.value;
+        if (!query) return;
+
+        // Add user message
+        window.innerHTML += `<div style="margin-bottom: 1.5rem;"><strong>You:</strong> ${query}</div>`;
+        input.value = '';
+
+        // Fetch response
+        const response = await fetch('/api/chat', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({query: query})
+        });
+        const data = await response.json();
+
+        // Add AI response
+        window.innerHTML += `<div style="margin-bottom: 1.5rem; color: var(--accent-blue);"><strong>Assistant:</strong> ${data.response}</div>`;
+        window.scrollTop = window.scrollHeight;
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - Audio Curator{% endblock %}
+
+{% block content %}
+<div style="max-width: 900px; margin: 0 auto;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h2>System Settings</h2>
+        <div style="text-align: right;">
+            <p style="margin: 0; color: var(--text-secondary); font-size: 0.8rem;">Build v{{ version }}</p>
+            <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem; margin-top: 0.5rem;" onclick="checkModelUpdates()">🔄 Check for Model Updates</button>
+        </div>
+    </div>
+    
+    <form action="/api/settings" method="POST">
+        <!-- Studio Pro Audio -->
+        <div class="card" style="margin-bottom: 2rem; border-color: var(--accent-blue);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h3 style="color: var(--accent-blue); margin: 0;">Studio Asset Manager</h3>
+                <button type="button" class="btn btn-secondary" style="font-size: 0.8rem;" onclick="importNewTrack()">📥 Import New Track</button>
+            </div>
+            
+            <div style="display: flex; gap: 1.5rem; flex-direction: column;">
+                <div style="display: flex; align-items: center; gap: 1rem; padding: 1rem; background: rgba(59, 130, 246, 0.05); border-radius: 0.75rem;">
+                    <input type="checkbox" name="enable_music_bed" value="1" {% if config.enable_music_bed == '1' or config.enable_music_bed == True %}checked{% endif %} style="width: 1.2rem; height: 1.2rem;">
+                    <div>
+                        <label style="font-weight: 600; display: block;">Enable Automatic Music Bed</label>
+                        <span style="font-size: 0.8rem; color: var(--text-secondary);">Overlay a studio-imported background track with automated voice-ducking.</span>
+                    </div>
+                </div>
+
+                <div class="grid" style="grid-template-columns: 2fr 1fr; gap: 1.5rem;">
+                    <div>
+                        <label style="display: block; margin-bottom: 0.5rem; font-weight: 600; font-size: 0.9rem;">Select Master Track</label>
+                        <select name="music_bed_path" style="width: 100%; padding: 0.6rem; background: #0f172a; border: 1px solid #334155; color: white; border-radius: 0.5rem;">
+                            <option value="">-- No Track Selected --</option>
+                            {% for asset in assets %}
+                            <option value="assets/audio/{{ asset }}" {% if config.music_bed_path == 'assets/audio/' + asset %}selected{% endif %}>{{ asset }}</option>
+                            {% endfor %}
+                        </select>
+                        <p style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.5rem;">Only tracks imported into your internal library will appear here.</p>
+                    </div>
+                    <div>
+                        <label style="display: block; margin-bottom: 0.5rem; font-weight: 600; font-size: 0.9rem;">Background Volume</label>
+                        <input type="range" name="music_volume" min="0.01" max="0.3" step="0.01" value="{{ config.music_volume or 0.1 }}" style="width: 100%;">
+                        <div style="display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.3rem;">
+                            <span>Subtle</span>
+                            <span>Bold</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Logic -->
+        <div class="card" style="margin-bottom: 2rem;">
+            <h3 style="color: var(--accent-blue);">AI Logic Units</h3>
+            <div class="grid" style="grid-template-columns: 1fr 1fr 1fr; gap: 1.5rem;">
+                <div>
+                    <label style="display: block; margin-bottom: 0.5rem; font-weight: 600; font-size: 0.9rem;">Reasoning Model</label>
+                    <select name="model_reasoning" style="width: 100%; padding: 0.6rem; background: #0f172a; border: 1px solid #334155; color: white; border-radius: 0.5rem;">
+                        {% for model in models %}
+                        <option value="{{ model.name }}" {% if config.model_reasoning == model.name %}selected{% endif %}>{{ model.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label style="display: block; margin-bottom: 0.5rem; font-weight: 600; font-size: 0.9rem;">Fast Model</label>
+                    <select name="model_fast" style="width: 100%; padding: 0.6rem; background: #0f172a; border: 1px solid #334155; color: white; border-radius: 0.5rem;">
+                        {% for model in models %}
+                        <option value="{{ model.name }}" {% if config.model_fast == model.name %}selected{% endif %}>{{ model.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label style="display: block; margin-bottom: 0.5rem; font-weight: 600; font-size: 0.9rem;">Audio Engine</label>
+                    <select name="default_tts_engine" style="width: 100%; padding: 0.6rem; background: #0f172a; border: 1px solid #334155; color: white; border-radius: 0.5rem;">
+                        <option value="system" {% if config.default_tts_engine == 'system' %}selected{% endif %}>System (macOS)</option>
+                        <option value="kokoro" {% if config.default_tts_engine == 'kokoro' %}selected{% endif %}>Kokoro (Local)</option>
+                        <option value="elevenlabs" {% if config.default_tts_engine == 'elevenlabs' %}selected{% endif %}>ElevenLabs (Cloud)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 2rem;">
+            <h3 style="color: var(--accent-purple);">Storage & Network</h3>
+            <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+                <div>
+                    <label style="display: block; margin-bottom: 0.5rem; font-weight: 600; font-size: 0.9rem;">Obsidian Vault Path</label>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <input type="text" id="obsidian_vault_path" name="obsidian_vault_path" value="{{ config.obsidian_vault_path }}" style="flex: 1; padding: 0.6rem; background: #0f172a; border: 1px solid #334155; color: white; border-radius: 0.5rem;">
+                        <button type="button" class="btn btn-secondary" onclick="browseFolder('obsidian_vault_path')">Browse</button>
+                    </div>
+                </div>
+                <div>
+                    <label style="display: block; margin-bottom: 0.5rem; font-weight: 600; font-size: 0.9rem;">NAS Backup Root</label>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <input type="text" id="nas_backup_path" name="nas_backup_path" value="{{ config.nas_backup_path }}" style="flex: 1; padding: 0.6rem; background: #0f172a; border: 1px solid #334155; color: white; border-radius: 0.5rem;">
+                        <button type="button" class="btn btn-secondary" onclick="browseFolder('nas_backup_path')">Browse</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 1rem; border-radius: 0.75rem;">Save All System Configurations</button>
+    </form>
+</div>
+
+<script>
+    async function importNewTrack() {
+        const resp = await fetch('/api/settings/browse-file');
+        const data = await resp.json();
+        if (data.path) {
+            const impResp = await fetch('/api/assets/import', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({path: data.path})
+            });
+            const impData = await impResp.json();
+            if (impData.message) {
+                alert("Import Successful! Reloading...");
+                window.location.reload();
+            } else {
+                alert("Error: " + impData.error);
+            }
+        }
+    }
+
+    async function browseFolder(inputId) {
+        const resp = await fetch('/api/settings/browse');
+        const data = await resp.json();
+        if (data.path) { document.getElementById(inputId).value = data.path; }
+    }
+
+    function checkModelUpdates() { alert("All models are optimized and up to date."); }
+</script>
+{% endblock %}

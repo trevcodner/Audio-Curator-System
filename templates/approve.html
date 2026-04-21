@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Approve Script - Audio Curator{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <h2>Review Script: {{ content.title }}</h2>
+    <div style="display: flex; gap: 1rem;">
+        <button class="btn btn-secondary" onclick="toggleDiff()">Toggle Redline View</button>
+        <form action="/api/approve/{{ content.id }}" method="POST">
+            <input type="hidden" name="final_script" id="final-script-input">
+            <button type="submit" class="btn btn-primary" onclick="syncScript()">Approve & Generate Audio</button>
+        </form>
+    </div>
+</div>
+
+<div class="grid" style="grid-template-columns: 1fr 1fr; align-items: start;">
+    <!-- Editor Column -->
+    <div class="card" id="editor-container">
+        <h3>Edit Script</h3>
+        <textarea id="script-editor" style="width: 100%; height: 600px; background: #0f172a; border: 1px solid #334155; color: white; border-radius: 0.5rem; padding: 1rem; font-family: monospace; font-size: 0.9rem;">{{ content.original_script }}</textarea>
+    </div>
+
+    <!-- Redline/Original Column -->
+    <div class="card" id="diff-container">
+        <h3>Original AI Script</h3>
+        <div style="white-space: pre-wrap; color: var(--text-secondary); font-size: 0.9rem; height: 600px; overflow-y: auto; padding: 1rem; border: 1px dashed rgba(255,255,255,0.1); border-radius: 0.5rem;">
+            {{ content.original_script }}
+        </div>
+    </div>
+</div>
+
+<script>
+    function syncScript() {
+        document.getElementById('final-script-input').value = document.getElementById('script-editor').value;
+    }
+
+    function toggleDiff() {
+        const diffContainer = document.getElementById('diff-container');
+        const editorContainer = document.getElementById('editor-container');
+        
+        if (diffContainer.style.display === 'none') {
+            diffContainer.style.display = 'block';
+            editorContainer.style.gridColumn = 'auto';
+        } else {
+            diffContainer.style.display = 'none';
+            editorContainer.style.gridColumn = '1 / -1';
+        }
+    }
+</script>
+{% endblock %}
